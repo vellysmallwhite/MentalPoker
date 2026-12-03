@@ -1,0 +1,3 @@
+[workspace]
+members = ["crypto-rust"]
+resolver = "3"

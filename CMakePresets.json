@@ -17,9 +17,27 @@
       }
     },
     {
+      "name": "legacy-base",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "MENTALPOKER_BUILD_LEGACY": "ON",
+        "MENTALPOKER_BUILD_V2": "OFF"
+      }
+    },
+    {
+      "name": "v2-base",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "MENTALPOKER_BUILD_LEGACY": "OFF",
+        "MENTALPOKER_BUILD_V2": "ON"
+      }
+    },
+    {
       "name": "dev-debug",
       "displayName": "Developer debug build",
-      "inherits": "base",
+      "inherits": "legacy-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
@@ -27,7 +45,7 @@
     {
       "name": "ci-release",
       "displayName": "CI release baseline",
-      "inherits": "base",
+      "inherits": "legacy-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF"
@@ -36,10 +54,56 @@
     {
       "name": "asan-ubsan",
       "displayName": "Address and undefined behavior sanitizers",
-      "inherits": "base",
+      "inherits": "legacy-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "MENTALPOKER_ENABLE_ASAN_UBSAN": "ON"
+      }
+    },
+    {
+      "name": "v2-dev-debug",
+      "displayName": "Protocol v2 developer debug build",
+      "inherits": "v2-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "v2-ci-release",
+      "displayName": "Protocol v2 CI release build",
+      "inherits": "v2-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF"
+      }
+    },
+    {
+      "name": "v2-asan-ubsan",
+      "displayName": "Protocol v2 ASan/UBSan build",
+      "inherits": "v2-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "MENTALPOKER_ENABLE_ASAN_UBSAN": "ON"
+      }
+    },
+    {
+      "name": "v2-fuzz",
+      "displayName": "Protocol v2 Clang libFuzzer build",
+      "inherits": "v2-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "MENTALPOKER_BUILD_FUZZERS": "ON"
+      }
+    },
+    {
+      "name": "v2-production",
+      "displayName": "Protocol v2 production libraries without test support",
+      "inherits": "v2-base",
+      "cacheVariables": {
+        "BUILD_TESTING": "OFF",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF"
       }
     }
   ],
@@ -55,6 +119,26 @@
     {
       "name": "asan-ubsan",
       "configurePreset": "asan-ubsan"
+    },
+    {
+      "name": "v2-dev-debug",
+      "configurePreset": "v2-dev-debug"
+    },
+    {
+      "name": "v2-ci-release",
+      "configurePreset": "v2-ci-release"
+    },
+    {
+      "name": "v2-asan-ubsan",
+      "configurePreset": "v2-asan-ubsan"
+    },
+    {
+      "name": "v2-fuzz",
+      "configurePreset": "v2-fuzz"
+    },
+    {
+      "name": "v2-production",
+      "configurePreset": "v2-production"
     }
   ],
   "testPresets": [
@@ -76,9 +160,41 @@
       "name": "asan-ubsan",
       "configurePreset": "asan-ubsan",
       "environment": {
-        "ASAN_OPTIONS": "detect_leaks=1:halt_on_error=1",
+        "ASAN_OPTIONS": "halt_on_error=1",
         "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
       },
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "v2-dev-debug",
+      "configurePreset": "v2-dev-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "v2-ci-release",
+      "configurePreset": "v2-ci-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "v2-asan-ubsan",
+      "configurePreset": "v2-asan-ubsan",
+      "environment": {
+        "ASAN_OPTIONS": "halt_on_error=1",
+        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+      },
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "v2-fuzz",
+      "configurePreset": "v2-fuzz",
       "output": {
         "outputOnFailure": true
       }

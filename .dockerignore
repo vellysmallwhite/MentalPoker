@@ -5,3 +5,6 @@
 !cmake/**
 !src/
 !src/**
+!tests/
+!tests/fuzz/
+!tests/fuzz/**

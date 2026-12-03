@@ -1,0 +1,71 @@
+name: Protocol v2 core
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  protocol-identity-poker-vectors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            catch2 \
+            clang \
+            cmake \
+            libjsoncpp-dev \
+            libsodium-dev \
+            ninja-build \
+            pkg-config \
+            python3
+
+      - name: Record fixed toolchains
+        run: |
+          c++ --version
+          cmake --version
+          python3 --version
+          rustc --version
+          cargo --version
+
+      - name: Check Rust formatting lint and tests
+        run: |
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --all-targets --locked
+
+      - name: Build production libraries without test support
+        run: |
+          cmake --preset v2-production
+          cmake --build --preset v2-production --parallel
+
+      - name: Build and test C++ release plus cross-language vectors
+        run: |
+          cmake --preset v2-ci-release
+          cmake --build --preset v2-ci-release --parallel
+          ctest --preset v2-ci-release
+
+      - name: Build and test ASan UBSan
+        run: |
+          cmake --preset v2-asan-ubsan
+          cmake --build --preset v2-asan-ubsan --parallel
+          ctest --preset v2-asan-ubsan
+
+      - name: Run decoder fuzz smoke corpus
+        run: |
+          cmake --preset v2-fuzz
+          cmake --build --preset v2-fuzz --parallel
+          ctest --preset v2-fuzz -R '^mpv2\.fuzz_'

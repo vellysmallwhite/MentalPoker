@@ -1,0 +1,16 @@
+[package]
+name = "mpv2-crypto"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ed25519-dalek = "=3.0.0"
+hex = "=0.4.3"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.151"
+sha2 = "=0.11.0"
+
+[[bin]]
+name = "mpv2-vector-rust"
+path = "src/bin/vector_runner.rs"

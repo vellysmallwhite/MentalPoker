@@ -8,16 +8,19 @@ high-value play.
 The measured stage-1 environment, results, warnings, and legacy limits are
 recorded in
 [`docs/baseline/Phase-1-Legacy-Baseline.md`](docs/baseline/Phase-1-Legacy-Baseline.md).
+The independent Protocol v2 foundation is described in
+[`docs/baseline/Phase-2-Protocol-Identity.md`](docs/baseline/Phase-2-Protocol-Identity.md).
+The deterministic Hold'em state machine added in stage 3 is described in
+[`docs/baseline/Phase-3-Pure-Poker-FSM.md`](docs/baseline/Phase-3-Pure-Poker-FSM.md).
 
 ## Prerequisites
 
 The canonical build environment is the pinned Ubuntu 24.04 container. For a
 native build, install CMake 3.28+, Ninja, Boost.System/Thread, GMP/GMPXX,
-jsoncpp, pkg-config, and a C++20 compiler.
+jsoncpp, libsodium, Catch2 3, pkg-config, and a C++20 compiler.
 
-Python 3.12 is used for the legacy lobby and integration runner. Rust 1.98.0 is
-pinned now so later stages start from a fixed toolchain; stage 1 does not yet
-contain Rust code.
+Python 3.12 is used for the integration runners. Rust 1.98.0 is pinned for the
+independent canonical-codec and vector implementation.
 
 ## Native baseline build
 
@@ -40,6 +43,41 @@ ctest --preset asan-ubsan
 ```
 
 All generated files are written below `out/`.
+
+## Protocol v2 core
+
+The v2 libraries are deliberately separate from the legacy executable:
+
+```sh
+cmake --preset v2-dev-debug
+cmake --build --preset v2-dev-debug
+ctest --preset v2-dev-debug
+
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --all-targets --locked
+
+cmake --preset v2-production
+cmake --build --preset v2-production --parallel
+```
+
+The build produces `mpv2_protocol`, `mpv2_identity`, and the pure
+`mpv2_poker` library. Poker transitions consume only committed state, typed
+commands/verified events, and block height; they do not access filesystems,
+networks, clocks, or randomness. RapidCheck is fetched at an exact commit for
+test builds only. `v2-production` disables all test support, including
+`mpv2_fake_card_source`.
+
+`v2-asan-ubsan` runs the same C++ and cross-language tests under sanitizers.
+`v2-fuzz` requires a Clang distribution containing the libFuzzer runtime.
+`Dockerfile.v2-test` pins the Ubuntu snapshot and native dependencies for a
+containerized production-library build plus all five fuzz smoke corpora.
+
+Application seed files are exactly 76 bytes and protected by strict owner and
+mode checks, guarded/locked process memory, and atomic no-replace creation.
+They are still `0600` plaintext seeds on disk; deployment therefore requires
+an encrypted disk and controlled host. This stage does not provide an HSM or
+disk encryption.
 
 ## Four-node legacy smoke test
 

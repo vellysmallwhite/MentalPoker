@@ -1,0 +1,73 @@
+# Native Protocol v2 build/fuzz environment. This image is a CI/development
+# gate only; it contains toolchains and must not be deployed as a player image.
+ARG UBUNTU_IMAGE=ubuntu:24.04@sha256:33ceb71981b602c1a7443a53469e4dba065f7503eab3078a2d7a57a2ab987517
+
+FROM ${UBUNTU_IMAGE}
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG UBUNTU_SNAPSHOT=20260810T000000Z
+
+RUN sed -ri \
+        "s#https?://(archive.ubuntu.com/ubuntu|security.ubuntu.com/ubuntu|ports.ubuntu.com/ubuntu-ports)/?#https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/#g" \
+        /etc/apt/sources.list.d/ubuntu.sources \
+    && printf '%s\n' \
+        'Acquire::Check-Valid-Until "false";' \
+        'Acquire::https::Verify-Peer "false";' \
+        > /etc/apt/apt.conf.d/99snapshot-bootstrap \
+    && apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates \
+    && rm /etc/apt/apt.conf.d/99snapshot-bootstrap \
+    && printf 'Acquire::Check-Valid-Until "false";\n' \
+        > /etc/apt/apt.conf.d/99snapshot \
+    && apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        build-essential \
+        catch2 \
+        clang \
+        cmake \
+        libjsoncpp-dev \
+        libsodium-dev \
+        ninja-build \
+        pkg-config \
+        python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+LABEL org.opencontainers.image.title="MentalPoker Protocol v2 native test image" \
+      org.opencontainers.image.description="Build and libFuzzer gate only; not a runtime image"
+
+WORKDIR /workspace
+
+COPY CMakeLists.txt CMakePresets.json ./
+COPY src/ src/
+COPY tests/fuzz/ tests/fuzz/
+
+RUN cmake -S . -B /tmp/mpv2-release -G Ninja \
+        -DBUILD_TESTING=OFF \
+        -DMENTALPOKER_BUILD_LEGACY=OFF \
+        -DMENTALPOKER_BUILD_V2=ON \
+        -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build /tmp/mpv2-release --parallel \
+    && cmake -S . -B /tmp/mpv2-fuzz -G Ninja \
+        -DBUILD_TESTING=OFF \
+        -DMENTALPOKER_BUILD_LEGACY=OFF \
+        -DMENTALPOKER_BUILD_V2=ON \
+        -DMENTALPOKER_BUILD_FUZZERS=ON \
+        -DCMAKE_CXX_COMPILER=clang++ \
+        -DCMAKE_BUILD_TYPE=Debug \
+    && cmake --build /tmp/mpv2-fuzz --parallel \
+        --target \
+            mpv2_fuzz_command_decoder \
+            mpv2_fuzz_envelope_decoder \
+            mpv2_fuzz_epoch_decoder \
+            mpv2_fuzz_poker_payload_decoder \
+            mpv2_fuzz_state_decoder \
+    && /tmp/mpv2-fuzz/mpv2_fuzz_command_decoder \
+        -runs=1000 /tmp/mpv2-fuzz/fuzz-corpus/command \
+    && /tmp/mpv2-fuzz/mpv2_fuzz_envelope_decoder \
+        -runs=1000 /tmp/mpv2-fuzz/fuzz-corpus/envelope \
+    && /tmp/mpv2-fuzz/mpv2_fuzz_epoch_decoder \
+        -runs=1000 /tmp/mpv2-fuzz/fuzz-corpus/epoch \
+    && /tmp/mpv2-fuzz/mpv2_fuzz_poker_payload_decoder \
+        -runs=1000 /tmp/mpv2-fuzz/fuzz-corpus/poker_payload \
+    && /tmp/mpv2-fuzz/mpv2_fuzz_state_decoder \
+        -runs=1000 /tmp/mpv2-fuzz/fuzz-corpus/state
